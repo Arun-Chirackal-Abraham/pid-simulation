@@ -26,8 +26,9 @@ class PIDController:
 
         return pid_action
 
-
-pid = PIDController(2, 1.5, 0.01)
-print(pid.pid_calc(20, 25, 0.1))
-print(pid.pid_calc(30, 27, 0.1))
-print(pid.pid_calc(30, 29, 0.1))
+if __name__=="__main__":
+    pid = PIDController(2.0, 0.5, 0.1)
+    print(pid.pid_calc(30, 25, 0.1))  # expected 15.25
+    print(pid.pid_calc(30, 27, 0.1))  # expected 4.4
+    print(pid.pid_calc(30, 29, 0.1))  # expected 0.45
+ 
