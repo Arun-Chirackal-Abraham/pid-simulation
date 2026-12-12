@@ -1,6 +1,6 @@
 class PIDController:
     def __init__(
-        self, kp, ki, kd, u_min=-float("inf"), u_max=float("inf"), antiwindup=False
+        self, kp, ki, kd, u_min=-float("inf"), u_max=float("inf"), antiwindup=False, N=None
     ):
         self.kp = kp
         self.ki = ki
@@ -10,6 +10,8 @@ class PIDController:
         self.u_min = u_min
         self.u_max = u_max
         self.antiwindup = antiwindup
+        self.N=N  # derivative filter coefficient
+        self.filter_memory=0
 
     def pid_calc(self, set_point, measurement, dt):
 
@@ -19,22 +21,32 @@ class PIDController:
         if self.previous_measurement is None:
             self.previous_measurement = measurement
 
+        if self.N is not None:
+            t_f=1/self.N     # t_f is the filter's time constant
+            alpha=(self.N*dt)/(1+(self.N*dt))
+        else:
+            alpha=0
+
+
         # Proportional action
         proportional_action = self.kp * error
 
         # I_action: adds the errors with time to avoid offset
         new_integral_memory = (self.integral_memory) + error * dt
 
-        # D_Action: to prevent the oscillations
-        # D action is actually D= Kd*(de/dt) but this can cause sudden jerks in the begining of the resposne which causes physical issue
-        # To avoid that we use the measurement change, so D = - Kd*(dy/dt)
-        measurement_change = measurement - self.previous_measurement
-        self.previous_measurement = measurement
-        integral_action = self.ki * new_integral_memory
+
+        measurement_change = measurement - self.previous_measurement    # D_Action: to prevent the oscillations
+        self.previous_measurement = measurement    # D action is actually D= Kd*(de/dt) but this can cause sudden jerks in the begining of the resposne which causes physical issue
+        integral_action = self.ki * new_integral_memory       # To avoid that we use the measurement change, so D = - Kd*(dy/dt)
         derivative_action = -(self.kd * measurement_change) / dt
 
+
+        # Filter:
+        d_f=alpha*self.filter_memory+(1-alpha)*derivative_action
+
         # PID Control Action
-        u = proportional_action + integral_action + derivative_action
+        u = proportional_action + integral_action + d_f
+        self.filter_memory=d_f
 
         saturation = False
         if u >= self.u_max:
@@ -69,3 +81,8 @@ if __name__ == "__main__":
         pid4.pid_calc(30, 0, 0.1)
     print(pid3.integral_memory)  # expected 0  (frozen)
     print(pid4.integral_memory)
+    print("After adding the derivative filter:")
+    print("Derivative filter hand test (expected 0, 5, 2.5, 1.25):")
+    pid5 = PIDController(kp=0, ki=0, kd=1, N=10)
+    for y in [0, -1, -1, -1]:
+        print(pid5.pid_calc(0, y, 0.1))
