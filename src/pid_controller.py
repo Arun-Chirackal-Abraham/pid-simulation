@@ -25,7 +25,7 @@ class PIDController:
             t_f=1/self.N     # t_f is the filter's time constant
             alpha=(self.N*dt)/(1+(self.N*dt))
         else:
-            alpha=0
+            alpha=1
 
 
         # Proportional action
@@ -42,7 +42,7 @@ class PIDController:
 
 
         # Filter:
-        d_f=alpha*self.filter_memory+(1-alpha)*derivative_action
+        d_f=(1-alpha)*self.filter_memory+(alpha)*derivative_action
 
         # PID Control Action
         u = proportional_action + integral_action + d_f
@@ -86,3 +86,12 @@ if __name__ == "__main__":
     pid5 = PIDController(kp=0, ki=0, kd=1, N=10)
     for y in [0, -1, -1, -1]:
         print(pid5.pid_calc(0, y, 0.1))
+    print("Checking filters response to steady and fast signals")
+    alpha = 0.5
+    pid6 = PIDController(kp=0, ki=0, kd=1, N=10)
+    for k in range(7):
+        y = -0.1* k                      
+        out = pid6.pid_calc(0, y, 0.1)
+        expected = 1 - (1 - alpha) ** k
+        print(k, out, expected)
+    
