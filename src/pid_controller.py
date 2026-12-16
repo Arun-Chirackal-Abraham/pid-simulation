@@ -48,7 +48,7 @@ class PIDController:
         u = proportional_action + integral_action + d_f
         self.filter_memory=d_f
 
-        if u >= self.u_max:
+        if u >= self.u_max:    #clipping
             u = self.u_max
         elif u <= self.u_min:
             u = self.u_min
