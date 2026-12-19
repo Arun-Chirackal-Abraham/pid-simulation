@@ -1,4 +1,4 @@
-class First_Order_Plant:
+class FirstOrderPlant:
     def __init__(self, tau, K, y0=0):
         self.tau = tau  # Time constant, Tau = R*C
         self.K = K  # Steady State Gain, K = R
@@ -14,7 +14,7 @@ class First_Order_Plant:
 
 
 if __name__ == "__main__":
-    plant1 = First_Order_Plant(5, 2)
+    plant1 = FirstOrderPlant(5, 2)
     for i in range(500):
         temp = plant1.step(1, 0.1)
         if i == 49:
