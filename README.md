@@ -15,9 +15,31 @@ This controller is tuned with SIMC from a first order plus dead time (FOPDT) mod
 ![Main figure](images/simc_closed_loop_disturbance.png)
 
 ## Repository structure
+```
+pid-simulation/
+├── src/
+│   ├── pid_controller.py             # PID class: clipping, anti-windup, derivative filter
+│   ├── First0rderplant.py            # first-order plant
+│   ├── delayed_plant_first_order.py  # first-order plant with dead time (FOPDT)
+│   └── second_order_plant.py         # second-order plant
+├── notebook/
+│   ├── 01_first_order_step_response.ipynb
+│   ├── 02_second_order_step_response.ipynb
+│   ├── 03_closed_loop_pid_simulation.ipynb   # P vs PI vs PID
+│   ├── 04_antiwindup.ipynb                    # windup and clamping
+│   ├── 05_noise_PI_Vs_PID.ipynb               # noise and derivative filter
+│   └── 06_system_identification.ipynb         # step test, FOPDT fit, SIMC, robustness
+├── tests/
+│   ├── test_pid.py                   # unit tests for the controller
+│   └── test_plants.py                # dead-time test for the delayed plant
+├── data/                             # step test and closed-loop data (CSV)
+├── images/                           # figures used in this README
+├── .github/workflows/tests.yml       # runs pytest on every push (CI)
+├── pytest.ini
+└── requirements.txt
+```
 
 ## Results
-
 ### P vs PI vs PID
 A P controller is proportional to the error, so it needs a non-zero error to produce any control input. That is why it always leaves an offset. In our case the response settled at 16 instead of 20.
 
@@ -80,7 +102,7 @@ With these estimates, SIMC (τc = θ) gives Kp = 1.11 and Ki = 0.23. On the true
 
 | Parameter | True | Estimated | Error |
 |---|---|---|---|
-| K | 2.0 | 2.00 | ≈ 0 % |
+| K | 2.0 | 2.00 | (nearly) 0 % |
 | θ | 1.0 s | 1.09 s | +9 % |
 | τ | 5.0 s | 4.85 s | −3 % |
 
@@ -101,9 +123,32 @@ All seven variants stayed stable and removed the load disturbance in about 12–
 ![Robustness responses](images/robustness_responses.png)
 
 ## Lessons learned
+- **Windup:** an actuator limit alone made the response much worse (overshoot 10.2 % → 31.7 %), because the integral keeps growing while the actuator is saturated. Anti-windup is not optional in a real controller.
+- **D is not always helpful:** on a first-order plant there are no oscillations to damp, so D only slows the rise and lets the integral grow more. D is useful for higher-order systems with oscillations.
+- **Identification with noisy data:** the threshold for the dead time has to be above the noise (3σ), otherwise noise is mistaken for the real response. 
+- **Validation:** the identified model is never exactly the true plant, so I tested the controller on the true plant and with ±30 % parameter changes, not only on my own model.
+- **Testing:** a test can pass without checking anything. Two tests with the same name, or an assert outside the loop, still give a green result. Tests need to be checked too.
 
 ## How to run
+## How to run
+```bash
+git clone https://github.com/Arun-Chirackal-Abraham/pid-simulation.git
+cd pid-simulation
+pip install -r requirements.txt
+python -m pytest          # run the tests
+```
+Then open the notebooks in `notebook/` and run them in order, 01 to 06. In VS Code this works directly; without VS Code, install Jupyter first:
+```bash
+pip install jupyter
+jupyter notebook
+```
 
 ## Tests and CI
+I wrote 8 tests for the controller and the plants. They check if the functions give the results I calculated by hand. For example, if the output is clipped at the limit, if clamping freezes the integral and lets it unwind again, if the derivative filter gives the expected values, and if the delayed plant really waits for the dead time.
+
+On every push, GitHub Actions runs all the tests on a fresh machine. The badge at the top shows if they pass. So if I change the controller later for the Raspberry Pi bench, I will know right away if something broke.
 
 ## Next step
+The next step is to run this controller on a real motor on my Raspberry Pi test bench. There I will do a real step test to identify the motor's K, τ and θ, tune it with SIMC and check how it works with real sensor noise and a real PWM limit.
+
+I also plan a small Streamlit app where you can change the plant (K, τ, θ), choose P, PI or PID, set the actuator limit, turn anti-windup and the filter on or off, and directly see the response and the metrics.
