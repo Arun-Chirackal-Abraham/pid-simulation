@@ -19,7 +19,7 @@ This controller is tuned with SIMC from a first order plus dead time (FOPDT) mod
 pid-simulation/
 ├── src/
 │   ├── pid_controller.py             # PID class: clipping, anti-windup, derivative filter
-│   ├── First0rderplant.py            # first-order plant
+│   ├── first_order_plant.py            # first-order plant
 │   ├── delayed_plant_first_order.py  # first-order plant with dead time (FOPDT)
 │   └── second_order_plant.py         # second-order plant
 ├── notebook/
